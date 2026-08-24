@@ -657,12 +657,12 @@ function tickCountdown(){
 setInterval(tickCountdown, 1000);
 tickCountdown();
 
-// ---- Persistence ----
+// ---- Persistence (localStorage — persists per-browser across reloads) ----
 async function saveProgress(){
   try{
-    await window.storage.set(STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
       guesses, currentRow, gameOver, won, keyStatus
-    }), false);
+    }));
   } catch(e){
     console.error("Could not save progress", e);
   }
@@ -670,9 +670,9 @@ async function saveProgress(){
 
 async function loadProgress(){
   try{
-    const res = await window.storage.get(STORAGE_KEY, false);
-    if(res && res.value){
-      const data = JSON.parse(res.value);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const data = JSON.parse(raw);
       guesses.length = 0;
       data.guesses.forEach(g => guesses.push(g));
       currentRow = data.currentRow || 0;
@@ -691,9 +691,16 @@ async function loadProgress(){
       }
     }
   } catch(e){
-    // no saved progress for today — fresh start
+    // no saved progress for today, or storage unavailable — fresh start
   }
 }
+
+// Clean up old days' entries so localStorage doesn't grow forever
+try{
+  Object.keys(localStorage)
+    .filter(k => k.startsWith('progress:') && k !== STORAGE_KEY)
+    .forEach(k => localStorage.removeItem(k));
+} catch(e){}
 
 document.addEventListener('keydown', (e) => {
   if(gameOver) return;
